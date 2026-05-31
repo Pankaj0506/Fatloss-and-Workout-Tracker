@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Female Beginner Workout & Weight Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --accent-pink: #ec4899;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            padding: 12px;
+            line-height: 1.5;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        header h1 {
+            font-size: 1.6rem;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        header p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        h2 {
+            margin-bottom: 16px;
+            font-size: 1.3rem;
+            border-left: 4px solid var(--accent-pink);
+            padding-left: 10px;
+        }
+
+        section {
+            margin-bottom: 36px;
+        }
+
+        /* Exercise Library Layout */
+        .exercise-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .exercise-card {
+            background-color: var(--bg-secondary);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .media-container {
+            width: 100%;
+            height: 360px;
+            background-color: #fff;
+            position: relative;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .media-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .exercise-info {
+            padding: 16px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .exercise-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--accent-pink);
+        }
+
+        .exercise-target {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: var(--accent-blue);
+            font-weight: bold;
+        }
+
+        .exercise-tip {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Dashboards and Layout Containers */
+        .tracker-section, .analytics-section {
+            background-color: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid var(--border-color);
+        }
+
+        .tracker-controls, .filter-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .month-select, .filter-select, .date-input {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 1rem;
+            width: 100%;
+            outline: none;
+        }
+
+        .custom-range-inputs {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chart-box {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 20px;
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+
+        /* Metric Highlights */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .metric-card .value {
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+
+        /* Daily Card Grid Inputs */
+        .days-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .day-card {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .day-card.workout-completed-card {
+            border-color: var(--accent-pink);
+            box-shadow: 0 0 10px rgba(236, 72, 153, 0.1);
+        }
+
+        .day-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }
+
+        .habit-row {
+            display: flex;
+            align-items: center;
+            font-size: 0.95rem;
+            cursor: pointer;
+            padding: 6px 0;
+            margin-bottom: 8px;
+        }
+
+        .habit-row input[type="checkbox"] {
+            margin-right: 12px;
+            width: 22px;
+            height: 22px;
+            accent-color: var(--accent-pink);
+            cursor: pointer;
+        }
+
+        .weight-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px dashed var(--border-color);
+            padding-top: 12px;
+            margin-top: 8px;
+        }
+
+        .weight-container label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .weight-input {
+            width: 90px;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 6px;
+            border-radius: 6px;
+            text-align: center;
+            outline: none;
+        }
+
+        .weight-input:focus {
+            border-color: var(--accent-pink);
+        }
+
+        .history-list {
+            max-height: 160px;
+            overflow-y: auto;
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .history-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            padding: 6px 4px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .history-row:last-child { border-bottom: none; }
+
+        /* ========================================== */
+        /* TABLET & DESKTOP SIZE RESPONSIVENESS     */
+        /* ========================================== */
+        @media (min-width: 640px) {
+            body { padding: 20px; }
+            header h1 { font-size: 2.2rem; }
+            .exercise-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+            .tracker-controls, .filter-controls { flex-direction: row; justify-content: space-between; align-items: center; }
+            .month-select, .filter-select { width: auto; min-width: 220px; }
+            .custom-range-inputs { flex-direction: row; width: auto; }
+            .date-input { width: 150px; }
+            .days-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+            .metrics-grid { grid-template-columns: repeat(4, 1fr); }
+            .chart-box { height: 340px; }
+        }
+
+        @media (min-width: 1024px) {
+            .container { max-width: 1200px; }
+            .exercise-grid { grid-template-columns: repeat(3, 1fr); }
+            .days-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Female Beginner Home Workout & Weight Hub</h1>
+            <p>Gentle Bodyweight Training | Progress Analytics Dashboard</p>
+        </header>
+
+        <section>
+            <h2>1. Beginner Routine Guide</h2>
+            <div class="exercise-grid">
+                
+                <div class="exercise-card">
+                    <div class="media-container">
+                        <img src="https://fitliferegime.com/wp-content/uploads/2023/01/How-To-Do-Knee-Push-Up.gif" alt="Knee Pushup">
+                    </div>
+                    <div class="exercise-info">
+                        <div class="exercise-title">1. Knee Push-Ups</div>
+                        <div class="exercise-target">Chest, Shoulders, Arms</div>
+                        <div class="exercise-tip">Place hands flat on a ground, with knees touching ground together with legs crossed. Keeping body straight, lower chest down gently and press back up.</div>
+                    </div>
+                </div>
+
+                <!-- <div class="exercise-card">
+                    <div class="media-container">
+                        <img src="https://placehold.co/600x400/1e293b/f8fafc?text=2.+Doorframe+Row+GIF" alt="Doorframe Row">
+                    </div>
+                    <div class="exercise-info">
+                        <div class="exercise-title">2. Doorframe Lean-Rows</div>
+                        <div class="exercise-target">Upper Back, Posture, Biceps</div>
+                        <div class="exercise-tip">Stand facing a doorframe, grip edges with hands, lean straight back, and pull chest to frame.</div>
+                    </div>
+                </div> -->
+
+                <div class="exercise-card">
+                    <div class="media-container">
+                        <img src="https://i.pinimg.com/originals/bc/06/be/bc06beaab78f449fb33bbb386e946e49.gif" alt="Box Squats">
+                    </div>
+                    <div class="exercise-info">
+                        <div class="exercise-title">2. Bodyweight Box Squats</div>
+                        <div class="exercise-target">Quads, Glutes, Hamstrings</div>
+                        <div class="exercise-tip">Sit your hips back and down until your seat touches a chair lightly, then stand right back up.</div>
+                    </div>
+                </div>
+
+                <!-- <div class="exercise-card">
+                    <div class="media-container">
+                        <img src="https://placehold.co/600x400/1e293b/f8fafc?text=4.+Shoulder+Tap+GIF" alt="Shoulder Taps">
+                    </div>
+                    <div class="exercise-info">
+                        <div class="exercise-title">3. Knee Shoulder Taps</div>
+                        <div class="exercise-target">Shoulders, Core Stability</div>
+                        <div class="exercise-tip">Get on hands and knees. Keep hips perfectly still while tapping your opposite shoulder with alternating hands.</div>
+                    </div>
+                </div> -->
+
+                <div class="exercise-card">
+                    <div class="media-container">
+                        <img src="https://fitnessprogramer.com/wp-content/uploads/2021/02/Glute-Bridge-.gif" alt="Glute Bridge">
+                    </div>
+                    <div class="exercise-info">
+                        <div class="exercise-title">3. Floor Glute Bridges</div>
+                        <div class="exercise-target">Glutes, Lower Back</div>
+                        <div class="exercise-tip">Lie on your back with knees bent. Drive up through your heels, squeezing your glutes tightly at the top.</div>
+                    </div>
+                </div>
+
+                <!-- <div class="exercise-card">
+                    <div class="media-container">
+                        <img src="https://placehold.co/600x400/1e293b/f8fafc?text=6.+Neck+Hold+GIF" alt="Neck Alignment">
+                    </div>
+                    <div class="exercise-info">
+                        <div class="exercise-title">6. Isometric Neck Holds</div>
+                        <div class="exercise-target">Neck Muscles & Posture</div>
+                        <div class="exercise-tip">Press your hands forward into your forehead while your neck resists movement. Maintain deep, calm breathing.</div>
+                    </div>
+                </div> -->
+
+            </div>
+        </section>
+
+        <section class="analytics-section">
+            <h2>2. Unified Progress Dashboard</h2>
+            <div class="filter-controls">
+                <select id="filterType" class="filter-select" onchange="handleFilterChange()">
+                    <option value="daily">Today</option>
+                    <option value="weekly">Past 7 Days</option>
+                    <option value="monthly" selected>Current Month</option>
+                    <option value="yearly">Current Year</option>
+                    <option value="custom">Custom Date Range</option>
+                </select>
+
+                <div id="customRangeGroup" class="custom-range-inputs">
+                    <input type="date" id="customStart" class="date-input" onchange="calculateAnalytics()">
+                    <input type="date" id="customEnd" class="date-input" onchange="calculateAnalytics()">
+                </div>
+            </div>
+
+            <div class="chart-box">
+                <canvas id="fitnessAnalyticsChart"></canvas>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div style="color: var(--accent-pink);">Workout Consistency</div>
+                    <div class="value" id="statWorkoutConsistency">0%</div>
+                </div>
+                <div class="metric-card">
+                    <div style="color: var(--accent-blue);">Start Weight</div>
+                    <div class="value" id="statStartWeight">--</div>
+                </div>
+                <div class="metric-card">
+                    <div style="color: var(--accent-purple);">Current Weight</div>
+                    <div class="value" id="statCurrentWeight">--</div>
+                </div>
+                <div class="metric-card">
+                    <div style="color: var(--accent-green);">Weight Delta</div>
+                    <div class="value" id="statWeightDelta">--</div>
+                </div>
+            </div>
+
+            <h3 style="font-size:0.95rem; margin-bottom:8px; color:var(--text-muted);">Filtered History Logs</h3>
+            <div class="history-list" id="historyList"></div>
+        </section>
+
+        <section class="tracker-section">
+            <div class="tracker-controls">
+                <h2>3. Monthly Interactive Tracker</h2>
+                <select id="monthSelect" class="month-select" onchange="renderTracker()"></select>
+            </div>
+            <div class="days-grid" id="daysGrid"></div>
+        </section>
+    </div>
+
+    <script>
+        let customFitnessData = JSON.parse(localStorage.getItem('femaleFitnessTrackerData')) || {};
+        let activeChartInstance = null;
+
+        const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        const currentDate = new Date();
+        const currentYear = currentDate.getFullYear();
+        const currentMonth = currentDate.getMonth();
+
+        function initDropdown() {
+            const select = document.getElementById('monthSelect');
+            select.innerHTML = '';
+            
+            for (let i = -6; i <= 6; i++) {
+                let d = new Date(currentYear, currentMonth + i, 1);
+                let optYear = d.getFullYear();
+                let optMonth = d.getMonth();
+                let value = `${optYear}-${optMonth}`;
+                let option = document.createElement('option');
+                option.value = value;
+                option.text = `${monthNames[optMonth]} ${optYear}`;
+                
+                if (optYear === currentYear && optMonth === currentMonth) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            }
+        }
+
+        function renderTracker() {
+            const select = document.getElementById('monthSelect');
+            const [year, month] = select.value.split('-').map(Number);
+            const daysGrid = document.getElementById('daysGrid');
+            daysGrid.innerHTML = '';
+
+            const totalDays = new Date(year, month + 1, 0).getDate();
+            const monthKey = `${year}-${month}`;
+
+            if (!customFitnessData[monthKey]) customFitnessData[monthKey] = {};
+
+            for (let day = 1; day <= totalDays; day++) {
+                const dayData = customFitnessData[monthKey][day] || { workout: false, weight: "" };
+
+                const dayCard = document.createElement('div');
+                dayCard.className = `day-card ${dayData.workout ? 'workout-completed-card' : ''}`;
+                dayCard.setAttribute('data-day', day);
+
+                dayCard.innerHTML = `
+                    <div class="day-header">
+                        <span>Day ${day}</span>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">${monthNames[month].slice(0,3)}</span>
+                    </div>
+                    <label class="habit-row">
+                        <input type="checkbox" ${dayData.workout ? 'checked' : ''} onchange="updateWorkoutLog(${year}, ${month}, ${day}, this.checked)">
+                        Workout Done
+                    </label>
+                    <div class="weight-container">
+                        <label>Weight (kg):</label>
+                        <input type="number" step="0.1" class="weight-input" placeholder="0.0" value="${dayData.weight || ''}" oninput="updateWeightLog(${year}, ${month}, ${day}, this.value)">
+                    </div>
+                `;
+                daysGrid.appendChild(dayCard);
+            }
+        }
+
+        function updateWorkoutLog(year, month, day, val) {
+            const monthKey = `${year}-${month}`;
+            if (!customFitnessData[monthKey][day]) customFitnessData[monthKey][day] = { workout: false, weight: "" };
+            
+            customFitnessData[monthKey][day].workout = val;
+            localStorage.setItem('femaleFitnessTrackerData', JSON.stringify(customFitnessData));
+            
+            const card = document.querySelector(`[data-day="${day}"]`);
+            if (card) {
+                if (val) card.classList.add('workout-completed-card');
+                else card.classList.remove('workout-completed-card');
+            }
+            calculateAnalytics();
+        }
+
+        function updateWeightLog(year, month, day, val) {
+            const monthKey = `${year}-${month}`;
+            if (!customFitnessData[monthKey][day]) customFitnessData[monthKey][day] = { workout: false, weight: "" };
+            
+            customFitnessData[monthKey][day].weight = val;
+            localStorage.setItem('femaleFitnessTrackerData', JSON.stringify(customFitnessData));
+            calculateAnalytics();
+        }
+
+        function handleFilterChange() {
+            const type = document.getElementById('filterType').value;
+            const customGroup = document.getElementById('customRangeGroup');
+            customGroup.style.display = (type === 'custom') ? 'flex' : 'none';
+            calculateAnalytics();
+        }
+
+        function calculateAnalytics() {
+            const type = document.getElementById('filterType').value;
+            let start = new Date();
+            let end = new Date();
+
+            start.setHours(0,0,0,0);
+            end.setHours(23,59,59,999);
+
+            if (type === 'weekly') {
+                start.setDate(end.getDate() - 6);
+            } else if (type === 'monthly') {
+                start = new Date(end.getFullYear(), end.getMonth(), 1);
+            } else if (type === 'yearly') {
+                start = new Date(end.getFullYear(), 0, 1);
+            } else if (type === 'custom') {
+                const sVal = document.getElementById('customStart').value;
+                const eVal = document.getElementById('customEnd').value;
+                if (!sVal || !eVal) return;
+                start = new Date(sVal);
+                end = new Date(eVal);
+                end.setHours(23,59,59,999);
+            }
+
+            let totalDaysInRange = 0;
+            let workoutsCompletedCount = 0;
+            let weightsFoundList = [];
+
+            let chartLabels = [];
+            let chartWeightValues = [];
+            let chartWorkoutValues = [];
+            let historyHtml = '';
+            
+            let loopDate = new Date(start);
+
+            while (loopDate <= end) {
+                totalDaysInRange++;
+                const y = loopDate.getFullYear();
+                const m = loopDate.getMonth();
+                const d = loopDate.getDate();
+                const mKey = `${y}-${m}`;
+
+                const log = (customFitnessData[mKey] && customFitnessData[mKey][d]) ? customFitnessData[mKey][d] : { workout: false, weight: "" };
+                
+                if (log.workout) workoutsCompletedCount++;
+                
+                let parsedWeight = log.weight ? parseFloat(log.weight) : null;
+                if (parsedWeight) weightsFoundList.push(parsedWeight);
+
+                chartLabels.push(`${d} ${monthNames[m].slice(0,3)}`);
+                chartWeightValues.push(parsedWeight);
+                chartWorkoutValues.push(log.workout ? 1 : 0);
+
+                const datestr = `${d} ${monthNames[m].slice(0,3)} ${y}`;
+                const workoutStatus = log.workout ? '✅ Workout Hit' : '❌ Rest Day';
+                const weightStatus = log.weight ? `${log.weight} kg` : '-- kg';
+                historyHtml += `<div class="history-row"><span>${datestr}</span><span>${workoutStatus} | ${weightStatus}</span></div>`;
+
+                loopDate.setDate(loopDate.getDate() + 1);
+            }
+
+            // Update Metric Display Blocks
+            document.getElementById('statWorkoutConsistency').innerText = totalDaysInRange ? Math.round((workoutsCompletedCount / totalDaysInRange) * 100) + '%' : '0%';
+
+            if (weightsFoundList.length >= 1) {
+                const startingW = weightsFoundList[0];
+                const currentW = weightsFoundList[weightsFoundList.length - 1];
+                const delta = currentW - startingW;
+
+                document.getElementById('statStartWeight').innerText = startingW.toFixed(1) + ' kg';
+                document.getElementById('statCurrentWeight').innerText = currentW.toFixed(1) + ' kg';
+                
+                const deltaBox = document.getElementById('statWeightDelta');
+                deltaBox.innerText = (delta >= 0 ? '+' : '') + delta.toFixed(1) + ' kg';
+                deltaBox.style.color = delta <= 0 ? 'var(--accent-green)' : '#f43f5e';
+            } else {
+                document.getElementById('statStartWeight').innerText = '--';
+                document.getElementById('statCurrentWeight').innerText = '--';
+                document.getElementById('statWeightDelta').innerText = '--';
+                document.getElementById('statWeightDelta').style.color = 'var(--text-main)';
+            }
+
+            document.getElementById('historyList').innerHTML = historyHtml || '<div style="padding:10px; text-align:center; color:var(--text-muted)">No records found in range</div>';
+
+            renderDualChart(chartLabels, chartWeightValues, chartWorkoutValues);
+        }
+
+        function renderDualChart(labels, weightData, workoutData) {
+            const ctx = document.getElementById('fitnessAnalyticsChart').getContext('2d');
+            
+            if (activeChartInstance) {
+                activeChartInstance.destroy();
+            }
+
+            activeChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Weight (kg)',
+                            type: 'line',
+                            data: weightData,
+                            borderColor: '#ec4899',
+                            backgroundColor: 'transparent',
+                            borderWidth: 3,
+                            pointBackgroundColor: '#ec4899',
+                            pointRadius: labels.length > 31 ? 1 : 4,
+                            yAxisID: 'yWeight',
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Workout Done (1=Yes)',
+                            type: 'bar',
+                            data: workoutData,
+                            backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                            borderColor: '#3b82f6',
+                            borderWidth: 1,
+                            yAxisID: 'yWorkout',
+                            barPercentage: 0.5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#f8fafc', font: { size: 11 } },
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: '#94a3b8',
+                                font: { size: 9 },
+                                autoSkip: true,
+                                maxTicksLimit: 12
+                            },
+                            grid: { color: '#334155' }
+                        },
+                        yWeight: {
+                            type: 'linear',
+                            position: 'left',
+                            ticks: { color: '#ec4899', font: { size: 10 } },
+                            grid: { color: '#334155' },
+                            title: { display: true, text: 'Weight (kg)', color: '#ec4899', font: { size: 11, weight: 'bold' } }
+                        },
+                        yWorkout: {
+                            type: 'linear',
+                            position: 'right',
+                            min: 0,
+                            max: 1,
+                            ticks: { color: '#3b82f6', stepSize: 1, font: { size: 10 } },
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: 'Workout Done', color: '#3b82f6', font: { size: 11, weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        initDropdown();
+        renderTracker();
+        calculateAnalytics();
+    </script>
+</body>
+</html>
