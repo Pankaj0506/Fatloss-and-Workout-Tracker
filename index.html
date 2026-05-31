@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resistance Tube Fitness & Progress Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            padding: 12px;
+            line-height: 1.5;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        h2 {
+            margin-bottom: 16px;
+            font-size: 1.35rem;
+            border-left: 4px solid var(--accent-blue);
+            padding-left: 10px;
+        }
+
+        section {
+            margin-bottom: 36px;
+        }
+
+        /* Exercise Grid Layout */
+        .exercise-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .exercise-card {
+            background-color: var(--bg-secondary);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .media-container {
+            width: 100%;
+            height: 350px;
+            background-color: #fff;
+            position: relative;
+            border-bottom: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        .media-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .exercise-info {
+            padding: 16px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .exercise-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--accent-blue);
+        }
+
+        .exercise-target {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: var(--accent-green);
+            font-weight: bold;
+        }
+
+        .exercise-tip {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Tracker and Analytics Panels */
+        .tracker-section, .analytics-section {
+            background-color: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid var(--border-color);
+        }
+
+        .tracker-controls, .filter-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .month-select, .filter-select, .date-input {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 1rem;
+            width: 100%;
+            outline: none;
+        }
+
+        .custom-range-inputs {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chart-box {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 20px;
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+
+        /* Grid Containers */
+        .days-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .day-card {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 14px;
+        }
+
+        .day-card.perfect-day {
+            border-color: var(--accent-green);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.1);
+        }
+
+        .day-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-weight: bold;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 6px;
+        }
+
+        .habit-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            padding: 4px 0;
+        }
+
+        .habit-row input[type="checkbox"] {
+            margin-right: 12px;
+            width: 20px;
+            height: 20px;
+            accent-color: var(--accent-green);
+        }
+
+        .weight-container {
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px dashed var(--border-color);
+            padding-top: 12px;
+        }
+
+        .weight-input {
+            width: 90px;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 6px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .metric-card .value {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+
+        .metric-strength { color: var(--accent-blue); }
+        .metric-steps { color: var(--accent-green); }
+        .metric-protein { color: var(--accent-purple); }
+
+        .history-list {
+            max-height: 180px;
+            overflow-y: auto;
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .history-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            padding: 6px 4px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .history-row:last-child { border-bottom: none; }
+
+        /* ========================================== */
+        /* TABLET & DESKTOP SCREEN ADJUSTMENTS      */
+        /* ========================================== */
+        @media (min-width: 640px) {
+            body { padding: 20px; }
+            header h1 { font-size: 2.2rem; }
+            .exercise-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+            .tracker-controls, .filter-controls { flex-direction: row; justify-content: space-between; align-items: center; }
+            .month-select, .filter-select { width: auto; min-width: 200px; }
+            .custom-range-inputs { flex-direction: row; width: auto; }
+            .date-input { width: 150px; }
+            .days-grid { grid-template-columns: repeat(2, 1fr); }
+            .metrics-grid { grid-template-columns: repeat(4, 1fr); }
+            .chart-box { height: 360px; }
+        }
+
+        @media (min-width: 1024px) {
+            .container { max-width: 1200px; }
+            .exercise-grid { grid-template-columns: repeat(3, 1fr); }
+            .days-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Resistance Tube Fitness & Tracker</h1>
+            <p>Target: Lose 5 - 8 kg of fat safely | Routine time: 20-30 mins</p>
+        </header>
+
+        <section>
+            <h2>1. Beginner Tube Routine Guide</h2>
+            <div class="exercise-grid">
+                
+                <div class="exercise-card">
+                    <div class="media-container">
+                        <img src="https://fitnessprogramer.com/wp-content/uploads/2022/01/Band-Standing-Chest-Press.gif" alt="Chest Press">
+                    </div>
+                    <div class="exercise-info">
+                        <div class="exercise-title">1. Standing Tube Chest Press</div>
+                        <div class="exercise-target">Chest, Front Shoulders, Triceps</div>
+                        <div class="exercise-tip">Anchor the tube behind a door or wrap around your upper back. Press forward, squeezing your chest at full extension.</div>
+                    </div>
+                </div>
+
+                <div class="exercise-card">
+                    <div class="media-container">
+                        <img src="https://liftmanual.com/wp-content/uploads/2023/04/band-bent-over-row.webp" alt="Bent Over Rows">
+                    </div>
+                    <div class="exercise-info">
+                        <div class="exercise-title">2. Resistance Tube Rows</div>
+                        <div class="exercise-target">Upper/Mid Back, Lats, Biceps</div>
+                        <div class="exercise-tip">Step firmly onto the center of the tube, loop handles for tension, hinge slightly forward at your hips, and pull to your ribs.</div>
+                    </div>
+                </div>
+
+                <div class="exercise-card">
+                    <div class="media-container">
+                        <img src="https://www.inspireusafoundation.org/wp-content/uploads/2021/06/bodyweight-squat-2.gif" alt="Squat">
+                    </div>
+                    <div class="exercise-info">
+                        <div class="exercise-title">3. Squats</div>
+                        <div class="exercise-target">Quads, Glutes, Hamstrings</div>
+                        <div class="exercise-tip">Normal Body Weight Squats</div>
+                    </div>
+                </div>
+
+                <div class="exercise-card">
+                    <div class="media-container">
+                        <img src="https://fitliferegime.com/wp-content/uploads/2023/08/Resistance-Band-Lateral-Raises.gif" alt="Lateral Raises">
+                    </div>
+                    <div class="exercise-info">
+                        <div class="exercise-title">4. Tube Lateral Raises</div>
+                        <div class="exercise-target">Side Shoulders (Deltoids)</div>
+                        <div class="exercise-tip">Step on the tube with one foot. Keeping arms straight with a tiny elbow bend, raise hands out to your sides until parallel to the floor.</div>
+                    </div>
+                </div>
+
+                <div class="exercise-card">
+                    <div class="media-container">
+                        <img src="https://fitnessprogramer.com/wp-content/uploads/2022/02/Band-Biceps-Curl.gif" alt="Bicep Curls">
+                    </div>
+                    <div class="exercise-info">
+                        <div class="exercise-title">5. Tube Bicep Curls</div>
+                        <div class="exercise-target">Arms (Biceps, Forearms)</div>
+                        <div class="exercise-tip">Step on the tube, brace your core, keep your elbows locked tightly against your ribs, and curl your fists cleanly toward your shoulders.</div>
+                    </div>
+                </div>
+
+                <div class="exercise-card">
+                    <div class="media-container">
+                        <img src="https://liftmanual.com/wp-content/uploads/2023/04/posterior-neck-isometric.webp" alt="Neck Holds">
+                    </div>
+                    <div class="exercise-info">
+                        <div class="exercise-title">6. Isometric Neck Holds</div>
+                        <div class="exercise-target">Neck Support / Posture</div>
+                        <div class="exercise-tip">Press your palms against your forehead and push forward with your neck while resisting with your hands. Switch to the back of your head. Keep it gentle.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="analytics-section">
+            <h2>2. Progress Analytics & Visual Graph</h2>
+            <div class="filter-controls">
+                <select id="filterType" class="filter-select" onchange="handleFilterChange()">
+                    <option value="daily">Today (Daily View)</option>
+                    <option value="weekly">Past 7 Days (Weekly View)</option>
+                    <option value="monthly" selected>Current Month</option>
+                    <option value="yearly">Current Year</option>
+                    <option value="custom">Custom Date Range</option>
+                </select>
+
+                <div id="customRangeGroup" class="custom-range-inputs">
+                    <input type="date" id="customStart" class="date-input" onchange="calculateAnalytics()">
+                    <input type="date" id="customEnd" class="date-input" onchange="calculateAnalytics()">
+                </div>
+            </div>
+
+            <div class="chart-box">
+                <canvas id="analyticsChart"></canvas>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-strength">Strength Done</div>
+                    <div class="value" id="statStrength">0%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-steps">10K Steps</div>
+                    <div class="value" id="statSteps">0%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-protein">Protein Met</div>
+                    <div class="value" id="statProtein">0%</div>
+                </div>
+                <div class="metric-card">
+                    <div>Weight Delta</div>
+                    <div class="value" id="statWeight">--</div>
+                </div>
+            </div>
+
+            <h3 style="font-size:1rem; margin-bottom:8px; color:var(--text-muted);">Filtered History Logs</h3>
+            <div class="history-list" id="historyList"></div>
+        </section>
+
+        <section class="tracker-section">
+            <div class="tracker-controls">
+                <h2>3. Monthly Interactive Logger</h2>
+                <select id="monthSelect" class="month-select" onchange="renderTracker()"></select>
+            </div>
+            <div class="days-grid" id="daysGrid"></div>
+        </section>
+    </div>
+
+    <script>
+        let fitnessData = JSON.parse(localStorage.getItem('fitnessTrackerData')) || {};
+        let activeChartInstance = null;
+
+        const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        const currentDate = new Date();
+        const currentYear = currentDate.getFullYear();
+        const currentMonth = currentDate.getMonth();
+
+        function initDropdown() {
+            const select = document.getElementById('monthSelect');
+            select.innerHTML = '';
+            
+            for (let i = -6; i <= 6; i++) {
+                let d = new Date(currentYear, currentMonth + i, 1);
+                let optYear = d.getFullYear();
+                let optMonth = d.getMonth();
+                let value = `${optYear}-${optMonth}`;
+                let option = document.createElement('option');
+                option.value = value;
+                option.text = `${monthNames[optMonth]} ${optYear}`;
+                
+                if (optYear === currentYear && optMonth === currentMonth) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            }
+        }
+
+        function renderTracker() {
+            const select = document.getElementById('monthSelect');
+            const [year, month] = select.value.split('-').map(Number);
+            const daysGrid = document.getElementById('daysGrid');
+            daysGrid.innerHTML = '';
+
+            const totalDays = new Date(year, month + 1, 0).getDate();
+            const monthKey = `${year}-${month}`;
+
+            if (!fitnessData[monthKey]) fitnessData[monthKey] = {};
+
+            for (let day = 1; day <= totalDays; day++) {
+                const dayData = fitnessData[monthKey][day] || { strength: false, steps: false, protein: false, weight: "" };
+                const isPerfect = dayData.strength && dayData.steps && dayData.protein;
+
+                const dayCard = document.createElement('div');
+                dayCard.className = `day-card ${isPerfect ? 'perfect-day' : ''}`;
+                dayCard.setAttribute('data-day', day);
+
+                dayCard.innerHTML = `
+                    <div class="day-header">
+                        <span>Day ${day}</span>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">${monthNames[month].slice(0,3)}</span>
+                    </div>
+                    <label class="habit-row">
+                        <input type="checkbox" ${dayData.strength ? 'checked' : ''} onchange="updateData(${year}, ${month}, ${day}, 'strength', this.checked)">
+                        Strength Training
+                    </label>
+                    <label class="habit-row">
+                        <input type="checkbox" ${dayData.steps ? 'checked' : ''} onchange="updateData(${year}, ${month}, ${day}, 'steps', this.checked)">
+                        10K Steps Completed
+                    </label>
+                    <label class="habit-row">
+                        <input type="checkbox" ${dayData.protein ? 'checked' : ''} onchange="updateData(${year}, ${month}, ${day}, 'protein', this.checked)">
+                        Protein Goal Hit
+                    </label>
+                    <div class="weight-container">
+                        <label>Weight (kg):</label>
+                        <input type="number" step="0.1" class="weight-input" placeholder="70.0" value="${dayData.weight || ''}" oninput="updateWeight(${year}, ${month}, ${day}, this.value)">
+                    </div>
+                `;
+                daysGrid.appendChild(dayCard);
+            }
+        }
+
+        function updateData(year, month, day, field, val) {
+            const monthKey = `${year}-${month}`;
+            if (!fitnessData[monthKey][day]) fitnessData[monthKey][day] = { strength: false, steps: false, protein: false, weight: "" };
+            
+            fitnessData[monthKey][day][field] = val;
+            localStorage.setItem('fitnessTrackerData', JSON.stringify(fitnessData));
+            
+            const card = document.querySelector(`[data-day="${day}"]`);
+            const dData = fitnessData[monthKey][day];
+            if (card) {
+                if (dData.strength && dData.steps && dData.protein) card.classList.add('perfect-day');
+                else card.classList.remove('perfect-day');
+            }
+            calculateAnalytics();
+        }
+
+        function updateWeight(year, month, day, val) {
+            const monthKey = `${year}-${month}`;
+            if (!fitnessData[monthKey][day]) fitnessData[monthKey][day] = { strength: false, steps: false, protein: false, weight: "" };
+            
+            fitnessData[monthKey][day].weight = val;
+            localStorage.setItem('fitnessTrackerData', JSON.stringify(fitnessData));
+            calculateAnalytics();
+        }
+
+        function handleFilterChange() {
+            const type = document.getElementById('filterType').value;
+            const customGroup = document.getElementById('customRangeGroup');
+            customGroup.style.display = (type === 'custom') ? 'flex' : 'none';
+            calculateAnalytics();
+        }
+
+        function calculateAnalytics() {
+            const type = document.getElementById('filterType').value;
+            let start = new Date();
+            let end = new Date();
+
+            start.setHours(0,0,0,0);
+            end.setHours(23,59,59,999);
+
+            if (type === 'weekly') {
+                start.setDate(end.getDate() - 6);
+            } else if (type === 'monthly') {
+                start = new Date(end.getFullYear(), end.getMonth(), 1);
+            } else if (type === 'yearly') {
+                start = new Date(end.getFullYear(), 0, 1);
+            } else if (type === 'custom') {
+                const sVal = document.getElementById('customStart').value;
+                const eVal = document.getElementById('customEnd').value;
+                if (!sVal || !eVal) return;
+                start = new Date(sVal);
+                end = new Date(eVal);
+                end.setHours(23,59,59,999);
+            }
+
+            let totalDays = 0;
+            let strengthCount = 0;
+            let stepsCount = 0;
+            let proteinCount = 0;
+            let weightWeightsFound = [];
+
+            let chartLabels = [];
+            let chartWeightData = [];
+            let chartHabitScoreData = [];
+
+            let historyHtml = '';
+            let loopDate = new Date(start);
+
+            while (loopDate <= end) {
+                totalDays++;
+                const y = loopDate.getFullYear();
+                const m = loopDate.getMonth();
+                const d = loopDate.getDate();
+                const mKey = `${y}-${m}`;
+
+                const log = (fitnessData[mKey] && fitnessData[mKey][d]) ? fitnessData[mKey][d] : { strength: false, steps: false, protein: false, weight: "" };
+
+                if (log.strength) strengthCount++;
+                if (log.steps) stepsCount++;
+                if (log.protein) proteinCount++;
+                
+                let numericWeight = log.weight ? parseFloat(log.weight) : null;
+                if (numericWeight) weightWeightsFound.push(numericWeight);
+
+                let habitScore = (log.strength ? 1 : 0) + (log.steps ? 1 : 0) + (log.protein ? 1 : 0);
+
+                chartLabels.push(`${d} ${monthNames[m].slice(0,3)}`);
+                chartWeightData.push(numericWeight); 
+                chartHabitScoreData.push(habitScore);
+
+                const datestr = `${d} ${monthNames[m].slice(0,3)} ${y}`;
+                const statusStr = `STR: ${log.strength?'✅':'❌'} | STP: ${log.steps?'✅':'❌'} | PRT: ${log.protein?'✅':'❌'}`;
+                historyHtml += `<div class="history-row"><span>${datestr}</span><span>${statusStr} | ${log.weight ? log.weight+'kg' : '--'}</span></div>`;
+
+                loopDate.setDate(loopDate.getDate() + 1);
+            }
+
+            document.getElementById('statStrength').innerText = totalDays ? Math.round((strengthCount / totalDays) * 100) + '%' : '0%';
+            document.getElementById('statSteps').innerText = totalDays ? Math.round((stepsCount / totalDays) * 100) + '%' : '0%';
+            document.getElementById('statProtein').innerText = totalDays ? Math.round((proteinCount / totalDays) * 100) + '%' : '0%';
+
+            const weightDiv = document.getElementById('statWeight');
+            if (weightWeightsFound.length >= 2) {
+                const delta = weightWeightsFound[weightWeightsFound.length - 1] - weightWeightsFound[0];
+                weightDiv.innerText = (delta >= 0 ? '+' : '') + delta.toFixed(1) + ' kg';
+                weightDiv.style.color = delta <= 0 ? 'var(--accent-green)' : '#f43f5e';
+            } else {
+                weightDiv.innerText = '--';
+                weightDiv.style.color = 'var(--text-main)';
+            }
+
+            document.getElementById('historyList').innerHTML = historyHtml || '<div style="padding:10px; text-align:center; color:var(--text-muted)">No metrics logged in range</div>';
+
+            renderChartGraphics(chartLabels, chartWeightData, chartHabitScoreData);
+        }
+
+        function renderChartGraphics(labels, weightData, habitData) {
+            const ctx = document.getElementById('analyticsChart').getContext('2d');
+            
+            if (activeChartInstance) {
+                activeChartInstance.destroy();
+            }
+
+            activeChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Weight (kg)',
+                            type: 'line',
+                            data: weightData,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'transparent',
+                            borderWidth: 3,
+                            pointBackgroundColor: '#3b82f6',
+                            pointRadius: labels.length > 31 ? 1 : 4,
+                            yAxisID: 'yWeight',
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Habits Hit (0-3)',
+                            type: 'bar',
+                            data: habitData,
+                            backgroundColor: 'rgba(16, 185, 129, 0.25)',
+                            borderColor: '#10b981',
+                            borderWidth: 1,
+                            yAxisID: 'yHabits',
+                            barPercentage: 0.6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#f8fafc', font: { size: 11 } },
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: '#94a3b8',
+                                font: { size: 9 },
+                                maxRotation: 45,
+                                autoSkip: true,
+                                maxTicksLimit: 12
+                            },
+                            grid: { color: '#334155' }
+                        },
+                        yWeight: {
+                            type: 'linear',
+                            position: 'left',
+                            ticks: { color: '#3b82f6', font: { size: 10 } },
+                            grid: { color: '#334155' },
+                            title: { display: true, text: 'Weight (kg)', color: '#3b82f6', font: { size: 11 } }
+                        },
+                        yHabits: {
+                            type: 'linear',
+                            position: 'right',
+                            min: 0,
+                            max: 3,
+                            ticks: { color: '#10b981', stepSize: 1, font: { size: 10 } },
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: 'Habits Hit', color: '#10b981', font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        initDropdown();
+        renderTracker();
+        calculateAnalytics();
+    </script>
+</body>
+</html>
